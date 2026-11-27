@@ -299,7 +299,7 @@
 
     function calculate() {
       // Inputs
-      const targetYd = parseFloat(document.getElementById('range').value) || 0;
+      const targetYd = parseFloat(document.getElementById('range').value);
       const mvFps = parseFloat(document.getElementById('mv').value);
       const bc = parseFloat(document.getElementById('bc').value);
       const sightHIn = parseFloat(document.getElementById('sight_h').value);
@@ -313,15 +313,39 @@
       const lenIn = parseFloat(document.getElementById('bullet_len').value);
       const twistIn = parseFloat(document.getElementById('twist').value);
 
+      // Guard against empty boxes (NaN), mid-edit tiny velocities, or division by zero
+      const allNumbers = [
+        targetYd, mvFps, bc, sightHIn, zeroYd,
+        tempF, pressInHg, windMph, windClock,
+        wtGr, diaIn, lenIn, twistIn
+      ].every(Number.isFinite);
+
+      if (
+        !allNumbers ||
+        mvFps < 100 ||
+        bc <= 0 ||
+        pressInHg <= 0 ||
+        zeroYd <= 0 ||
+        targetYd <= 0 ||
+        wtGr <= 0 ||
+        diaIn <= 0 ||
+        lenIn <= 0 ||
+        twistIn <= 0
+      ) {
+        return;
+      }
+
       // Constants & Conversions
       const g = 9.80665;
       const v0 = mvFps * 0.3048;
       const sightH_m = sightHIn * 0.0254;
       const zero_m = zeroYd * 0.9144;
       const target_m = targetYd * 0.9144;
+      const MAX_STEPS = 40000; // Hard cap (20 seconds of flight at dt = 0.0005)
 
       // Atmosphere
       const tempK = (tempF - 32) * (5 / 9) + 273.15;
+      if (tempK <= 0) return;
       const speedSound = Math.sqrt(1.4 * 287.05 * tempK);
       const density = (pressInHg * 3386.39) / (287.05 * tempK);
       const refArea = (Math.PI / 4) * (0.0254 ** 2);
@@ -337,6 +361,7 @@
       function derivs(vx, vy, vz) {
         const vrx = vx - wx, vry = vy - wy, vrz = vz - wz;
         const vr = Math.sqrt(vrx * vrx + vry * vry + vrz * vrz);
+        if (vr === 0) return [0, -g, 0];
         const cd = getCd(vr / speedSound);
         const ad = dragConst * (vr * vr) * cd;
         return [-ad * (vrx / vr), -g - ad * (vry / vr), -ad * (vrz / vr)];
@@ -347,9 +372,12 @@
         let x = 0, y = -sightH_m;
         let vx = v0 * Math.cos(angle), vy = v0 * Math.sin(angle);
         const dt = 0.0005;
-        while (x < zero_m) {
+        let steps = 0;
+
+        while (x < zero_m && vx > 0 && steps < MAX_STEPS) {
           const zd = (curVx, curVy) => {
             const vc = Math.sqrt(curVx * curVx + curVy * curVy);
+            if (vc === 0) return [0, -g];
             const ad = dragConst * (vc * vc) * getCd(vc / speedSound);
             return [-ad * (curVx / vc), -g - ad * (curVy / vc)];
           };
@@ -360,6 +388,7 @@
           x += vx * dt; y += vy * dt;
           vx += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
           vy += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+          steps++;
         }
         return y;
       }
@@ -367,7 +396,7 @@
       let theta = Math.atan(sightH_m / zero_m);
       for (let i = 0; i < 5; i++) {
         let err = zeroRK4(theta);
-        if (Math.abs(err) < 0.00001) break;
+        if (!Number.isFinite(err) || Math.abs(err) < 0.00001) break;
         theta -= err / zero_m;
       }
 
@@ -375,9 +404,10 @@
       const dt = 0.0005;
       let t = 0, x = 0, y = -sightH_m, z = 0;
       let vx = v0 * Math.cos(theta), vy = v0 * Math.sin(theta), vz = 0;
-      let px, py, pz, pt, pvx, pvy, pvz;
+      let px = x, py = y, pz = z, pt = t, pvx = vx, pvy = vy, pvz = vz;
+      let steps = 0;
 
-      while (x < target_m) {
+      while (x < target_m && vx > 0 && steps < MAX_STEPS) {
         px = x; py = y; pz = z; pt = t;
         pvx = vx; pvy = vy; pvz = vz;
         const [k1x, k1y, k1z] = derivs(vx, vy, vz);
@@ -390,7 +420,11 @@
         vy += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
         vz += (dt / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
         t += dt;
+        steps++;
       }
+
+      // Abort UI update if projectile ran out of forward velocity before reaching target
+      if (x < target_m) return;
 
       // Linear step interpolation
       const frac = (x !== px) ? (target_m - px) / (x - px) : 1.0;
@@ -426,8 +460,15 @@
       document.getElementById('disp-sg').innerText = sg.toFixed(2);
     }
 
+    // Debounce input events so typing multi-digit numbers never stalls the UI
+    let debounceTimer;
+    function debouncedCalculate() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(calculate, 250);
+    }
+
     // Attach listeners
-    document.querySelectorAll('input').forEach(input => input.addEventListener('input', calculate));
+    document.querySelectorAll('input').forEach(input => input.addEventListener('input', debouncedCalculate));
     window.addEventListener('DOMContentLoaded', calculate);
 
     // Register Service Worker
