@@ -23,7 +23,38 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    h1 { font-size: 1.25rem; text-align: center; margin: 4px 0 16px; color: var(--accent); letter-spacing: 0.05em; }
+    h1 { font-size: 1.25rem; text-align: center; margin: 4px 0 12px; color: var(--accent); letter-spacing: 0.05em; }
+
+    /* Navigation Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--card-bg);
+      padding: 5px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #121212;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
     
     /* Results HUD */
     .hud {
@@ -58,7 +89,7 @@
     .telemetry span b { color: var(--text); }
 
     /* Input Sections */
-    .section-title { font-size: 0.85rem; text-transform: uppercase; color: var(--accent); margin: 16px 0 8px; }
+    .section-title { font-size: 0.85rem; text-transform: uppercase; color: var(--accent); margin: 16px 0 8px; letter-spacing: 0.04em; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .input-group { display: flex; flex-direction: column; margin-bottom: 8px; }
     label { font-size: 0.75rem; margin-bottom: 4px; color: var(--text-muted); }
@@ -70,145 +101,381 @@
       color: #fff;
       font-size: 1rem;
       font-weight: 500;
+      width: 100%;
     }
     input:focus, select:focus { outline: none; border-color: var(--accent); }
     select { appearance: none; }
+
+    /* Tool Cards on Page 2 */
+    .tool-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .tool-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tool-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .result-strip {
+      background: #161616;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-strip-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+    .result-strip-val { font-size: 1.25rem; font-weight: 700; color: #fff; }
+    .result-strip-val span { color: var(--accent); font-size: 0.85rem; font-weight: 600; }
+
+    /* G7 Reference Diagram Box */
+    .g7-ref-box {
+      background: #161616;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    .g7-ref-caption {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+    .g7-ref-caption b { color: var(--text); }
+
+    .action-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      background: #2a2a2a;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .action-btn:active {
+      background: var(--accent);
+      color: #121212;
+    }
   </style>
 </head>
 <body>
 
   <h1>G7 PRECISION BALLISTICS</h1>
 
-  <!-- Primary Output HUD -->
-  <div class="hud">
-    <div class="hud-card">
-      <div class="hud-label">Elevation Come-Up</div>
-      <div class="hud-val" id="disp-elev-mrad">0.00</div>
-      <div class="hud-sub" id="disp-elev-moa">0.0 MOA</div>
+  <!-- Navigation Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="solver-tab">Ballistics Solver</button>
+    <button class="tab-btn" data-tab="tools-tab">Load &amp; BC Tools</button>
+  </div>
+
+  <!-- ================= PAGE 1: BALLISTICS SOLVER ================= -->
+  <div id="solver-tab" class="tab-panel active">
+    <!-- Primary Output HUD -->
+    <div class="hud">
+      <div class="hud-card">
+        <div class="hud-label">Elevation Come-Up</div>
+        <div class="hud-val" id="disp-elev-mrad">0.00</div>
+        <div class="hud-sub" id="disp-elev-moa">0.0 MOA</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Wind Hold / Dial</div>
+        <div class="hud-val" id="disp-wind-mrad">0.00 -</div>
+        <div class="hud-sub" id="disp-wind-moa">0.0 MOA</div>
+      </div>
     </div>
-    <div class="hud-card">
-      <div class="hud-label">Wind Hold / Dial</div>
-      <div class="hud-val" id="disp-wind-mrad">0.00 -</div>
-      <div class="hud-sub" id="disp-wind-moa">0.0 MOA</div>
+
+    <!-- Telemetry Bar -->
+    <div class="telemetry">
+      <span>TOF: <b id="disp-tof">0.00s</b></span>
+      <span>V: <b id="disp-vel">0 fps</b></span>
+      <span>Mach: <b id="disp-mach">0.00</b></span>
+      <span>Sg: <b id="disp-sg">0.00</b></span>
+    </div>
+
+    <!-- Target Distance -->
+    <div class="input-group">
+      <label>TARGET RANGE (YARDS)</label>
+      <input type="number" id="range" value="650" step="10">
+    </div>
+
+    <!-- Environmental & Wind -->
+    <div class="section-title">Atmosphere &amp; Wind</div>
+    <div class="grid-2">
+      <div class="input-group">
+        <label>Wind Speed (mph)</label>
+        <input type="number" id="wind_speed" value="10" step="1">
+      </div>
+      <div class="input-group">
+        <label>Wind Clock (1-12)</label>
+        <input type="number" id="wind_clock" value="3" step="0.5">
+      </div>
+      <div class="input-group">
+        <label>Temp (°F)</label>
+        <input type="number" id="temp" value="59" step="1">
+      </div>
+      <div class="input-group">
+        <label>Pressure (inHg)</label>
+        <input type="number" id="press" value="29.92" step="0.05">
+      </div>
+    </div>
+
+    <!-- Rifle & Bullet Specs -->
+    <div class="section-title">Gun &amp; Load Data</div>
+
+    <div class="input-group">
+      <label>BULLET PRESET (LIBRARY)</label>
+      <select id="bullet_preset">
+        <option value="custom">-- Custom / Manual Entry --</option>
+        
+        <!-- .224 / 5.56mm -->
+        <optgroup label=".224 (5.56mm)">
+          <option value="sierra_224_77_smk">.224 Sierra 77gr MatchKing</option>
+          <option value="hornady_224_75_eldm">.224 Hornady 75gr ELD-M</option>
+          <option value="berger_224_805_fullbore">.224 Berger 80.5gr Fullbore</option>
+          <option value="hornady_224_88_eldm">.224 Hornady 88gr ELD-M</option>
+        </optgroup>
+
+        <!-- .243 / 6mm -->
+        <optgroup label=".243 (6mm)">
+          <option value="hornady_243_105_bthp">.243 Hornady 105gr BTHP</option>
+          <option value="sierra_243_107_smk">.243 Sierra 107gr MatchKing</option>
+          <option value="hornady_243_108_eldm">.243 Hornady 108gr ELD-M</option>
+          <option value="hornady_243_109_eldm">.243 Hornady 109gr ELD-M</option>
+          <option value="berger_243_120_hybrid">.243 Berger 120gr LR Hybrid</option>
+        </optgroup>
+
+        <!-- .257 / 25 cal -->
+        <optgroup label=".257 (25 cal)">
+          <option value="hornady_257_134_eldm">.257 Hornady 134gr ELD-M</option>
+          <option value="berger_257_135_hybrid">.257 Berger 135gr LR Hybrid</option>
+        </optgroup>
+
+        <!-- .264 / 6.5mm -->
+        <optgroup label=".264 (6.5mm)">
+          <option value="hornady_264_140_eldm" selected>.264 Hornady 140gr ELD-M</option>
+          <option value="berger_264_140_hybrid">.264 Berger 140gr Hybrid Target</option>
+          <option value="berger_264_144_hybrid">.264 Berger 144gr LR Hybrid</option>
+          <option value="barnes_264_145_burner">.264 Barnes 145gr Match Burner</option>
+          <option value="hornady_264_147_eldm">.264 Hornady 147gr ELD-M</option>
+          <option value="sierra_264_150_smk">.264 Sierra 150gr MatchKing</option>
+          <option value="hornady_264_153_atip">.264 Hornady 153gr A-Tip Match</option>
+          <option value="berger_264_1535_hybrid">.264 Berger 153.5gr LR Hybrid</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="input-group">
+        <label>Muzzle Vel (fps)</label>
+        <input type="number" id="mv" value="2820" step="5">
+      </div>
+      <div class="input-group">
+        <label>G7 BC</label>
+        <input type="number" id="bc" value="0.315" step="0.001">
+      </div>
+      <div class="input-group">
+        <label>Sight Height (in)</label>
+        <input type="number" id="sight_h" value="1.75" step="0.05">
+      </div>
+      <div class="input-group">
+        <label>Zero Range (yd)</label>
+        <input type="number" id="zero" value="100" step="25">
+      </div>
+      <div class="input-group">
+        <label>Bullet Wt (gr)</label>
+        <input type="number" id="bullet_wt" value="140" step="1">
+      </div>
+      <div class="input-group">
+        <label>Bullet Dia (in)</label>
+        <input type="number" id="bullet_dia" value="0.264" step="0.001">
+      </div>
+      <div class="input-group">
+        <label>Bullet Len (in)</label>
+        <input type="number" id="bullet_len" value="1.38" step="0.01">
+      </div>
+      <div class="input-group">
+        <label>Twist Rate (1:X in)</label>
+        <input type="number" id="twist" value="8.0" step="0.25">
+      </div>
     </div>
   </div>
 
-  <!-- Telemetry Bar -->
-  <div class="telemetry">
-    <span>TOF: <b id="disp-tof">0.00s</b></span>
-    <span>V: <b id="disp-vel">0 fps</b></span>
-    <span>Mach: <b id="disp-mach">0.00</b></span>
-    <span>Sg: <b id="disp-sg">0.00</b></span>
-  </div>
+  <!-- ================= PAGE 2: LOAD & BC TOOLS ================= -->
+  <div id="tools-tab" class="tab-panel">
 
-  <!-- Target Distance -->
-  <div class="input-group">
-    <label>TARGET RANGE (YARDS)</label>
-    <input type="number" id="range" value="650" step="10">
-  </div>
+    <!-- 1. Kinetic Energy Calculator -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">1. Kinetic Energy</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Bullet Weight (gr)</label>
+          <input type="number" id="ke_wt" value="140" step="1">
+        </div>
+        <div class="input-group">
+          <label>Velocity (fps)</label>
+          <input type="number" id="ke_vel" value="2820" step="5">
+        </div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Energy</span>
+        <div class="result-strip-val" id="disp-ke">2,472 <span>ft-lbs</span></div>
+      </div>
+    </div>
 
-  <!-- Environmental & Wind -->
-  <div class="section-title">Atmosphere & Wind</div>
-  <div class="grid-2">
-    <div class="input-group">
-      <label>Wind Speed (mph)</label>
-      <input type="number" id="wind_speed" value="10" step="1">
+    <!-- 2. Sectional Density Calculator -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">2. Sectional Density (SD)</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Bullet Weight (gr)</label>
+          <input type="number" id="sd_wt" value="140" step="1">
+        </div>
+        <div class="input-group">
+          <label>Bullet Diameter (in)</label>
+          <input type="number" id="sd_dia" value="0.264" step="0.001">
+        </div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Sectional Density</span>
+        <div class="result-strip-val" id="disp-sd">0.287 <span>lb/in²</span></div>
+      </div>
     </div>
-    <div class="input-group">
-      <label>Wind Clock (1-12)</label>
-      <input type="number" id="wind_clock" value="3" step="0.5">
-    </div>
-    <div class="input-group">
-      <label>Temp (°F)</label>
-      <input type="number" id="temp" value="59" step="1">
-    </div>
-    <div class="input-group">
-      <label>Pressure (inHg)</label>
-      <input type="number" id="press" value="29.92" step="0.05">
-    </div>
-  </div>
 
-  <!-- Rifle & Bullet Specs -->
-  <div class="section-title">Gun & Load Data</div>
+    <!-- 3. Conservation of Energy Velocity Estimator -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">3. Equal-Energy Velocity Scaling</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Known Bullet Wt (gr)</label>
+          <input type="number" id="coe_wt1" value="140" step="1">
+        </div>
+        <div class="input-group">
+          <label>Known Velocity (fps)</label>
+          <input type="number" id="coe_vel1" value="2820" step="5">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>New Bullet Weight (gr)</label>
+        <input type="number" id="coe_wt2" value="125" step="1">
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Est. Velocity (<span id="disp-coe-ke">2,472</span> ft-lbs)</span>
+        <div class="result-strip-val" id="disp-coe-vel2">2,984 <span>fps</span></div>
+      </div>
+      <button type="button" class="action-btn" id="btn-push-vel">Apply Est. Velocity to Solver</button>
+    </div>
 
-  <div class="input-group">
-    <label>BULLET PRESET (LIBRARY)</label>
-    <select id="bullet_preset">
-      <option value="custom">-- Custom / Manual Entry --</option>
-      
-      <!-- .224 / 5.56mm -->
-      <optgroup label=".224 (5.56mm)">
-        <option value="sierra_224_77_smk">.224 Sierra 77gr MatchKing</option>
-        <option value="hornady_224_75_eldm">.224 Hornady 75gr ELD-M</option>
-        <option value="berger_224_805_fullbore">.224 Berger 80.5gr Fullbore</option>
-        <option value="hornady_224_88_eldm">.224 Hornady 88gr ELD-M</option>
-      </optgroup>
+    <!-- 4. G7 BC Estimator -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">4. G7 BC Estimator</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Bullet Weight (gr)</label>
+          <input type="number" id="g7_wt" value="140" step="1">
+        </div>
+        <div class="input-group">
+          <label>Bullet Diameter (in)</label>
+          <input type="number" id="g7_dia" value="0.264" step="0.001">
+        </div>
+      </div>
 
-      <!-- .243 / 6mm -->
-      <optgroup label=".243 (6mm)">
-        <option value="hornady_243_105_bthp">.243 Hornady 105gr BTHP</option>
-        <option value="sierra_243_107_smk">.243 Sierra 107gr MatchKing</option>
-        <option value="hornady_243_108_eldm">.243 Hornady 108gr ELD-M</option>
-        <option value="hornady_243_109_eldm">.243 Hornady 109gr ELD-M</option>
-        <option value="berger_243_120_hybrid">.243 Berger 120gr LR Hybrid</option>
-      </optgroup>
+      <!-- Compact G7 Standard Reference Projectile Diagram -->
+      <div class="g7-ref-box">
+        <svg viewBox="0 0 320 96" width="100%" height="96" xmlns="http://www.w3.org/2000/svg" aria-label="G7 Standard Reference Projectile Diagram">
+          <!-- Centerline -->
+          <line x1="10" y1="44" x2="310" y2="44" stroke="#444" stroke-width="1" stroke-dasharray="4 3"/>
+          
+          <!-- G7 Standard Projectile Silhouette (i7 = 1.00) -->
+          <!-- Boat tail base (x=36..68), Bearing surface (x=68..155), 10-caliber secant/tangent ogive nose + meplat (x=155..286) -->
+          <path d="M 36 27
+                   L 68 22
+                   L 155 22
+                   Q 225 23, 286 41.5
+                   L 286 46.5
+                   Q 225 65, 155 66
+                   L 68 66
+                   L 36 61 Z"
+                fill="rgba(255, 152, 0, 0.16)" stroke="#ff9800" stroke-width="1.8"/>
 
-      <!-- .257 / 25 cal -->
-      <optgroup label=".257 (25 cal)">
-        <option value="hornady_257_134_eldm">.257 Hornady 134gr ELD-M</option>
-        <option value="berger_257_135_hybrid">.257 Berger 135gr LR Hybrid</option>
-      </optgroup>
+          <!-- Section dividers -->
+          <line x1="68" y1="16" x2="68" y2="72" stroke="#555" stroke-width="1" stroke-dasharray="2 2"/>
+          <line x1="155" y1="16" x2="155" y2="72" stroke="#555" stroke-width="1" stroke-dasharray="2 2"/>
 
-      <!-- .264 / 6.5mm -->
-      <optgroup label=".264 (6.5mm)">
-        <option value="hornady_264_140_eldm" selected>.264 Hornady 140gr ELD-M</option>
-        <option value="berger_264_140_hybrid">.264 Berger 140gr Hybrid Target</option>
-        <option value="berger_264_144_hybrid">.264 Berger 144gr LR Hybrid</option>
-        <option value="barnes_264_145_burner">.264 Barnes 145gr Match Burner</option>
-        <option value="hornady_264_147_eldm">.264 Hornady 147gr ELD-M</option>
-        <option value="sierra_264_150_smk">.264 Sierra 150gr MatchKing</option>
-        <option value="hornady_264_153_atip">.264 Hornady 153gr A-Tip Match</option>
-        <option value="berger_264_1535_hybrid">.264 Berger 153.5gr LR Hybrid</option>
-      </optgroup>
-    </select>
-  </div>
+          <!-- Labels -->
+          <text x="52" y="13" fill="#aaa" font-size="8.5" text-anchor="middle" font-family="sans-serif">7.5° BT</text>
+          <text x="111" y="13" fill="#aaa" font-size="8.5" text-anchor="middle" font-family="sans-serif">Bearing Body</text>
+          <text x="220" y="13" fill="#aaa" font-size="8.5" text-anchor="middle" font-family="sans-serif">Long Ogive + Small Meplat</text>
 
-  <div class="grid-2">
-    <div class="input-group">
-      <label>Muzzle Vel (fps)</label>
-      <input type="number" id="mv" value="2820" step="5">
+          <text x="52" y="84" fill="#ff9800" font-size="8.5" text-anchor="middle" font-family="sans-serif">0.6 cal</text>
+          <text x="111" y="84" fill="#ff9800" font-size="8.5" text-anchor="middle" font-family="sans-serif">1.4 cal</text>
+          <text x="220" y="84" fill="#ff9800" font-size="8.5" text-anchor="middle" font-family="sans-serif">2.18 cal nose (4.18 cal OAL)</text>
+        </svg>
+        <div class="g7-ref-caption">
+          <b>G7 Standard Reference (i₇ = 1.00):</b> Compare your bullet's profile to the G7 standard above to estimate its Form Factor (<b>i₇</b>):<br>
+          • <b>0.85 – 0.92:</b> Very sleek VLD / Hybrid / turned monolithic solid<br>
+          • <b>0.95 – 1.03:</b> Typical match boat-tail (close to G7 standard)<br>
+          • <b>1.05 – 1.15+:</b> Shorter nose, wider meplat, or shallow boat-tail
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Calculated SD (lb/in²)</label>
+          <input type="text" id="g7_sd_display" value="0.287" readonly style="color:#aaa; background:#1a1a1a;">
+        </div>
+        <div class="input-group">
+          <label>Est. Form Factor (i₇)</label>
+          <input type="number" id="g7_ff" value="0.91" step="0.01">
+        </div>
+      </div>
+
+      <div class="result-strip">
+        <span class="result-strip-label">Estimated G7 BC (SD / i₇)</span>
+        <div class="result-strip-val" id="disp-est-g7">0.315</div>
+      </div>
+      <button type="button" class="action-btn" id="btn-push-bc">Apply Est. G7 BC to Solver</button>
     </div>
-    <div class="input-group">
-      <label>G7 BC</label>
-      <input type="number" id="bc" value="0.315" step="0.001">
-    </div>
-    <div class="input-group">
-      <label>Sight Height (in)</label>
-      <input type="number" id="sight_h" value="1.75" step="0.05">
-    </div>
-    <div class="input-group">
-      <label>Zero Range (yd)</label>
-      <input type="number" id="zero" value="100" step="25">
-    </div>
-    <div class="input-group">
-      <label>Bullet Wt (gr)</label>
-      <input type="number" id="bullet_wt" value="140" step="1">
-    </div>
-    <div class="input-group">
-      <label>Bullet Dia (in)</label>
-      <input type="number" id="bullet_dia" value="0.264" step="0.001">
-    </div>
-    <div class="input-group">
-      <label>Bullet Len (in)</label>
-      <input type="number" id="bullet_len" value="1.38" step="0.01">
-    </div>
-    <div class="input-group">
-      <label>Twist Rate (1:X in)</label>
-      <input type="number" id="twist" value="8.0" step="0.25">
-    </div>
+
   </div>
 
   <script>
+    // --- TAB SWITCHING ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
     // Bullet Presets Library: { bc, wt, dia, len }
     const PRESETS = {
       // .224 (5.56mm)
@@ -460,16 +727,98 @@
       document.getElementById('disp-sg').innerText = sg.toFixed(2);
     }
 
+    // --- PAGE 2: LOAD & BC TOOLS CALCULATIONS ---
+    let lastEstVel = 2984;
+    let lastEstBc = 0.315;
+
+    function calculateTools() {
+      // 1. Kinetic Energy: KE = (wt_gr * v_fps^2) / (2 * 7000 * 32.17405)
+      const keWt = parseFloat(document.getElementById('ke_wt').value);
+      const keVel = parseFloat(document.getElementById('ke_vel').value);
+      if (Number.isFinite(keWt) && Number.isFinite(keVel) && keWt >= 0 && keVel >= 0) {
+        const ke = (keWt * (keVel ** 2)) / 450436.7;
+        document.getElementById('disp-ke').innerHTML = `${Math.round(ke).toLocaleString()} <span>ft-lbs</span>`;
+      }
+
+      // 2. Sectional Density: SD = wt_gr / (7000 * dia_in^2)
+      const sdWt = parseFloat(document.getElementById('sd_wt').value);
+      const sdDia = parseFloat(document.getElementById('sd_dia').value);
+      if (Number.isFinite(sdWt) && Number.isFinite(sdDia) && sdWt > 0 && sdDia > 0) {
+        const sd = sdWt / (7000 * (sdDia ** 2));
+        document.getElementById('disp-sd').innerHTML = `${sd.toFixed(3)} <span>lb/in²</span>`;
+      }
+
+      // 3. Conservation of Energy Velocity Scaling: v2 = v1 * sqrt(w1 / w2)
+      const coeWt1 = parseFloat(document.getElementById('coe_wt1').value);
+      const coeVel1 = parseFloat(document.getElementById('coe_vel1').value);
+      const coeWt2 = parseFloat(document.getElementById('coe_wt2').value);
+      if (
+        Number.isFinite(coeWt1) && Number.isFinite(coeVel1) && Number.isFinite(coeWt2) &&
+        coeWt1 > 0 && coeVel1 >= 0 && coeWt2 > 0
+      ) {
+        const refKe = (coeWt1 * (coeVel1 ** 2)) / 450436.7;
+        const estVel2 = coeVel1 * Math.sqrt(coeWt1 / coeWt2);
+        lastEstVel = Math.round(estVel2);
+        document.getElementById('disp-coe-ke').innerText = Math.round(refKe).toLocaleString();
+        document.getElementById('disp-coe-vel2').innerHTML = `${lastEstVel.toLocaleString()} <span>fps</span>`;
+      }
+
+      // 4. G7 BC Estimator: BC = SD / i7
+      const g7Wt = parseFloat(document.getElementById('g7_wt').value);
+      const g7Dia = parseFloat(document.getElementById('g7_dia').value);
+      const g7Ff = parseFloat(document.getElementById('g7_ff').value);
+      if (
+        Number.isFinite(g7Wt) && Number.isFinite(g7Dia) && Number.isFinite(g7Ff) &&
+        g7Wt > 0 && g7Dia > 0 && g7Ff > 0
+      ) {
+        const g7Sd = g7Wt / (7000 * (g7Dia ** 2));
+        const estG7 = g7Sd / g7Ff;
+        lastEstBc = parseFloat(estG7.toFixed(3));
+        document.getElementById('g7_sd_display').value = g7Sd.toFixed(3);
+        document.getElementById('disp-est-g7').innerText = estG7.toFixed(3);
+      }
+    }
+
+    // Push estimated velocity back to Solver tab
+    document.getElementById('btn-push-vel').addEventListener('click', () => {
+      const newWt = parseFloat(document.getElementById('coe_wt2').value);
+      document.getElementById('mv').value = lastEstVel;
+      if (Number.isFinite(newWt) && newWt > 0) {
+        document.getElementById('bullet_wt').value = newWt;
+        document.getElementById('bullet_preset').value = 'custom';
+      }
+      calculate();
+      document.querySelector('.tab-btn[data-tab="solver-tab"]').click();
+    });
+
+    // Push estimated G7 BC (and bullet wt/dia) back to Solver tab
+    document.getElementById('btn-push-bc').addEventListener('click', () => {
+      const wt = parseFloat(document.getElementById('g7_wt').value);
+      const dia = parseFloat(document.getElementById('g7_dia').value);
+      document.getElementById('bc').value = lastEstBc;
+      if (Number.isFinite(wt) && wt > 0) document.getElementById('bullet_wt').value = wt;
+      if (Number.isFinite(dia) && dia > 0) document.getElementById('bullet_dia').value = dia;
+      document.getElementById('bullet_preset').value = 'custom';
+      calculate();
+      document.querySelector('.tab-btn[data-tab="solver-tab"]').click();
+    });
+
     // Debounce input events so typing multi-digit numbers never stalls the UI
     let debounceTimer;
     function debouncedCalculate() {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(calculate, 250);
+      debounceTimer = setTimeout(() => {
+        calculate();
+        calculateTools();
+      }, 250);
     }
 
     // Attach listeners
     document.querySelectorAll('input').forEach(input => input.addEventListener('input', debouncedCalculate));
-    window.addEventListener('DOMContentLoaded', calculate);
+    window.addEventListener('DOMContentLoaded', () => {
+      calculate();
+      calculateTools();
+    });
 
     // Register Service Worker
     if ('serviceWorker' in navigator) {
