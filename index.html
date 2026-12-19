@@ -28,8 +28,8 @@
     /* Navigation Tabs */
     .tab-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
       margin-bottom: 18px;
       background: var(--card-bg);
       padding: 5px;
@@ -40,8 +40,8 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 10px 8px;
-      font-size: 0.85rem;
+      padding: 10px 6px;
+      font-size: 0.78rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -106,7 +106,7 @@
     input:focus, select:focus { outline: none; border-color: var(--accent); }
     select { appearance: none; }
 
-    /* Tool Cards on Page 2 */
+    /* Tool Cards on Page 2 & 3 */
     .tool-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -138,8 +138,24 @@
       align-items: center;
     }
     .result-strip-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
-    .result-strip-val { font-size: 1.25rem; font-weight: 700; color: #fff; }
-    .result-strip-val span { color: var(--accent); font-size: 0.85rem; font-weight: 600; }
+    .result-strip-val { font-size: 1.15rem; font-weight: 700; color: #fff; text-align: right; }
+    .result-strip-val span { color: var(--accent); font-size: 0.82rem; font-weight: 600; }
+
+    /* ELR Breakdown Table */
+    .elr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #2b2b2b;
+      font-size: 0.85rem;
+    }
+    .elr-row:last-child { border-bottom: none; }
+    .elr-name { color: var(--text-muted); }
+    .elr-name b { color: var(--text); display: block; font-size: 0.86rem; }
+    .elr-vals { text-align: right; font-variant-numeric: tabular-nums; }
+    .elr-vals .main { color: #fff; font-weight: 700; }
+    .elr-vals .sub { color: var(--accent); font-size: 0.76rem; }
 
     /* G7 Reference Diagram Box */
     .g7-ref-box {
@@ -185,6 +201,7 @@
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="solver-tab">Ballistics Solver</button>
     <button class="tab-btn" data-tab="tools-tab">Load &amp; BC Tools</button>
+    <button class="tab-btn" data-tab="elr-tab">ELR Calc</button>
   </div>
 
   <!-- ================= PAGE 1: BALLISTICS SOLVER ================= -->
@@ -428,7 +445,6 @@
           <line x1="10" y1="44" x2="310" y2="44" stroke="#444" stroke-width="1" stroke-dasharray="4 3"/>
           
           <!-- G7 Standard Projectile Silhouette (i7 = 1.00) -->
-          <!-- Boat tail base (x=36..68), Bearing surface (x=68..155), 10-caliber secant/tangent ogive nose + meplat (x=155..286) -->
           <path d="M 36 27
                    L 68 22
                    L 155 22
@@ -480,7 +496,132 @@
 
   </div>
 
+  <!-- ================= PAGE 3: ELR CALC ================= -->
+  <div id="elr-tab" class="tab-panel">
+
+    <!-- Summary HUD -->
+    <div class="hud">
+      <div class="hud-card">
+        <div class="hud-label">ELR Vertical Corr.</div>
+        <div class="hud-val" id="elr-hud-vert-mil">0.00</div>
+        <div class="hud-sub" id="elr-hud-vert-sub">0.00 MOA (0.0 in)</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Coriolis Horiz. Corr.</div>
+        <div class="hud-val" id="elr-hud-cor-mil">0.00</div>
+        <div class="hud-sub" id="elr-hud-cor-sub">0.00 MOA (0.0 in)</div>
+      </div>
+    </div>
+
+    <!-- Synced Telemetry Strip -->
+    <div class="telemetry">
+      <span>Rng: <b id="elr-sync-rng">0 yd</b></span>
+      <span>TOF: <b id="elr-sync-tof">0.00s</b></span>
+      <span>Muzzle Sg: <b id="elr-sync-sg0">0.00</b></span>
+      <span>Target Sg: <b id="elr-sync-sgt">0.00</b></span>
+    </div>
+
+    <!-- ELR-Specific Inputs -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">ELR Geometry &amp; Spin Inputs</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Latitude (+N / -S deg)</label>
+          <input type="number" id="elr_lat" value="35.8" step="0.1">
+        </div>
+        <div class="input-group">
+          <label>Azimuth (deg from N)</label>
+          <input type="number" id="elr_az" value="90" step="5">
+        </div>
+        <div class="input-group">
+          <label>Muzzle Crosswind (mph, +L→R)</label>
+          <input type="number" id="elr_muzzle_wind" value="10" step="1">
+        </div>
+        <div class="input-group">
+          <label>Twist Direction</label>
+          <select id="elr_twist_dir">
+            <option value="1" selected>Right-Hand (RH)</option>
+            <option value="-1">Left-Hand (LH)</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Spin Decay Constant τₛ (seconds, ~15–25 typical)</label>
+        <input type="number" id="elr_spin_tau" value="20" step="1">
+      </div>
+    </div>
+
+    <!-- Detailed Perturbation Breakdown -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">Effect Breakdown (Turret Correction)</span>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Coriolis (Horizontal)</b>Deflects right in N. Hemisphere</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-cor-in">0.0 in</div>
+          <div class="sub" id="elr-cor-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Eötvös (Vertical)</b>East = high / West = low</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-eot-in">0.0 in</div>
+          <div class="sub" id="elr-eot-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Aerodynamic Jump</b>Muzzle crosswind pitch shift</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-aj-in">0.0 in</div>
+          <div class="sub" id="elr-aj-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Combined Vertical</b>Eötvös + Aero Jump</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-vtot-in">0.0 in</div>
+          <div class="sub" id="elr-vtot-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spin Decay & Dynamic Sg Card -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">Spin Decay &amp; Dynamic Stability</span>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Initial Muzzle Spin</span>
+        <div class="result-strip-val" id="elr-spin-0">0 <span>RPM</span></div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Spin at Target (<span id="elr-spin-pct">100%</span> retained)</span>
+        <div class="result-strip-val" id="elr-spin-end">0 <span>RPM</span></div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Dynamic S₉ at Target</span>
+        <div class="result-strip-val" id="elr-sg-end">0.00</div>
+      </div>
+    </div>
+
+  </div>
+
   <script>
+    // Shared solver state for ELR Calc tab
+    let lastSolverState = {
+      rangeYd: 650,
+      tof: 0.78,
+      mvFps: 2820,
+      endVelFps: 1900,
+      twistIn: 8.0,
+      sg: 1.80,
+      lenIn: 1.38,
+      diaIn: 0.264
+    };
+
     // --- TAB SWITCHING ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -488,6 +629,7 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'elr-tab') calculateELR();
       });
     });
 
@@ -541,6 +683,7 @@
         document.getElementById('bullet_dia').value = selected.dia;
         document.getElementById('bullet_len').value = selected.len;
         calculate();
+        calculateELR();
       }
     });
 
@@ -634,7 +777,7 @@
       const sightH_m = sightHIn * 0.0254;
       const zero_m = zeroYd * 0.9144;
       const target_m = targetYd * 0.9144;
-      const MAX_STEPS = 40000; // Hard cap (20 seconds of flight at dt = 0.0005)
+      const MAX_STEPS = 40000;
 
       // Atmosphere
       const tempK = (tempF - 32) * (5 / 9) + 273.15;
@@ -716,7 +859,6 @@
         steps++;
       }
 
-      // Abort UI update if projectile ran out of forward velocity before reaching target
       if (x < target_m) return;
 
       // Linear step interpolation
@@ -725,6 +867,7 @@
       const zFinal = pz + frac * (z - pz);
       const tFinal = pt + frac * (t - pt);
       const vImpact = Math.sqrt((pvx + frac * (vx - pvx))**2 + (pvy + frac * (vy - pvy))**2 + (pvz + frac * (vz - pvz))**2);
+      const endVelFps = vImpact / 0.3048;
 
       // Stability Factor (Miller) & Spin Drift
       const tRatio = twistIn / diaIn;
@@ -741,6 +884,18 @@
       const windMrad = Math.atan2(-totalZIn * 0.0254, target_m) * 1000.0;
       const windDir = windMrad > 0 ? "R" : "L";
 
+      // Update shared ELR state
+      lastSolverState = {
+        rangeYd: targetYd,
+        tof: tFinal,
+        mvFps: mvFps,
+        endVelFps: endVelFps,
+        twistIn: twistIn,
+        sg: sg,
+        lenIn: lenIn,
+        diaIn: diaIn
+      };
+
       // Render to UI
       document.getElementById('disp-elev-mrad').innerText = elevMrad.toFixed(2);
       document.getElementById('disp-elev-moa').innerText = (elevMrad * 3.43775).toFixed(1) + " MOA";
@@ -748,7 +903,7 @@
       document.getElementById('disp-wind-moa').innerText = (Math.abs(windMrad) * 3.43775).toFixed(1) + " MOA";
 
       document.getElementById('disp-tof').innerText = tFinal.toFixed(3) + "s";
-      document.getElementById('disp-vel').innerText = Math.round(vImpact / 0.3048) + " fps";
+      document.getElementById('disp-vel').innerText = Math.round(endVelFps) + " fps";
       document.getElementById('disp-mach').innerText = (vImpact / speedSound).toFixed(2);
       document.getElementById('disp-sg').innerText = sg.toFixed(2);
     }
@@ -758,7 +913,6 @@
     let lastEstBc = 0.315;
 
     function calculateTools() {
-      // 1. Kinetic Energy: KE = (wt_gr * v_fps^2) / (2 * 7000 * 32.17405)
       const keWt = parseFloat(document.getElementById('ke_wt').value);
       const keVel = parseFloat(document.getElementById('ke_vel').value);
       if (Number.isFinite(keWt) && Number.isFinite(keVel) && keWt >= 0 && keVel >= 0) {
@@ -766,7 +920,6 @@
         document.getElementById('disp-ke').innerHTML = `${Math.round(ke).toLocaleString()} <span>ft-lbs</span>`;
       }
 
-      // 2. Sectional Density: SD = wt_gr / (7000 * dia_in^2)
       const sdWt = parseFloat(document.getElementById('sd_wt').value);
       const sdDia = parseFloat(document.getElementById('sd_dia').value);
       if (Number.isFinite(sdWt) && Number.isFinite(sdDia) && sdWt > 0 && sdDia > 0) {
@@ -774,7 +927,6 @@
         document.getElementById('disp-sd').innerHTML = `${sd.toFixed(3)} <span>lb/in²</span>`;
       }
 
-      // 3. Conservation of Energy Velocity Scaling: v2 = v1 * sqrt(w1 / w2)
       const coeWt1 = parseFloat(document.getElementById('coe_wt1').value);
       const coeVel1 = parseFloat(document.getElementById('coe_vel1').value);
       const coeWt2 = parseFloat(document.getElementById('coe_wt2').value);
@@ -789,7 +941,6 @@
         document.getElementById('disp-coe-vel2').innerHTML = `${lastEstVel.toLocaleString()} <span>fps</span>`;
       }
 
-      // 4. G7 BC Estimator: BC = SD / i7
       const g7Wt = parseFloat(document.getElementById('g7_wt').value);
       const g7Dia = parseFloat(document.getElementById('g7_dia').value);
       const g7Ff = parseFloat(document.getElementById('g7_ff').value);
@@ -805,6 +956,88 @@
       }
     }
 
+    // --- PAGE 3: ELR CALC (Coriolis, Eötvös, Aerodynamic Jump, Spin Decay) ---
+    function calculateELR() {
+      const { rangeYd, tof, mvFps, endVelFps, twistIn, sg, lenIn, diaIn } = lastSolverState;
+      const latDeg = parseFloat(document.getElementById('elr_lat').value);
+      const azDeg = parseFloat(document.getElementById('elr_az').value);
+      const muzzleCrossMph = parseFloat(document.getElementById('elr_muzzle_wind').value);
+      const twistDir = parseFloat(document.getElementById('elr_twist_dir').value);
+      const spinTauSec = parseFloat(document.getElementById('elr_spin_tau').value);
+
+      if (
+        !Number.isFinite(latDeg) || !Number.isFinite(azDeg) ||
+        !Number.isFinite(muzzleCrossMph) || !Number.isFinite(spinTauSec) ||
+        spinTauSec <= 0 || rangeYd <= 0 || tof <= 0 || twistIn <= 0 || diaIn <= 0
+      ) {
+        return;
+      }
+
+      const OMEGA_EARTH = 7.2921159e-5; // rad/s
+      const lat = (latDeg * Math.PI) / 180;
+      const az = (azDeg * Math.PI) / 180;
+      const rangeFt = rangeYd * 3;
+      const moaPerInch = (1.04719755 * rangeYd) / 100;
+      const inchesPerMil = rangeYd * 0.036;
+      const lengthCal = lenIn / diaIn;
+
+      // Impact shifts (inches): + = Right / High
+      const coriolisIn = OMEGA_EARTH * rangeFt * tof * Math.sin(lat) * 12;
+      const eotvosAccel = 2 * OMEGA_EARTH * (rangeFt / tof) * Math.cos(lat) * Math.sin(az);
+      const eotvosIn = 0.5 * eotvosAccel * tof * tof * 12;
+      const aeroJumpMOA = twistDir * (0.01 * sg - 0.0024 * lengthCal) * muzzleCrossMph;
+      const aeroJumpIn = aeroJumpMOA * moaPerInch;
+      const totalVertIn = eotvosIn + aeroJumpIn;
+
+      // Convert impact shift -> turret correction (sign flipped)
+      const fmtSigned = (v, d) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}`;
+      const corCorrMil = -(coriolisIn / inchesPerMil);
+      const corCorrMoa = -(coriolisIn / moaPerInch);
+      const eotCorrMil = -(eotvosIn / inchesPerMil);
+      const eotCorrMoa = -(eotvosIn / moaPerInch);
+      const ajCorrMil = -(aeroJumpMOA * 0.290888);
+      const ajCorrMoa = -aeroJumpMOA;
+      const vtCorrMil = -(totalVertIn / inchesPerMil);
+      const vtCorrMoa = -(totalVertIn / moaPerInch);
+
+      // Spin decay & dynamic Sg at target
+      const omega0Rpm = (mvFps * 12 / twistIn) * 60;
+      const omegaRatio = Math.exp(-tof / spinTauSec);
+      const omegaEndRpm = omega0Rpm * omegaRatio;
+      const velRatio = Math.max(endVelFps, 1e-3) / Math.max(mvFps, 1e-3);
+      const sgTarget = sg * Math.pow(omegaRatio / velRatio, 2);
+
+      // Render HUD & telemetry
+      document.getElementById('elr-hud-vert-mil').innerText = fmtSigned(vtCorrMil, 2);
+      document.getElementById('elr-hud-vert-sub').innerText = `${fmtSigned(vtCorrMoa, 2)} MOA (${fmtSigned(-totalVertIn, 1)} in)`;
+      document.getElementById('elr-hud-cor-mil').innerText = fmtSigned(corCorrMil, 2);
+      document.getElementById('elr-hud-cor-sub').innerText = `${fmtSigned(corCorrMoa, 2)} MOA (${fmtSigned(-coriolisIn, 1)} in)`;
+
+      document.getElementById('elr-sync-rng').innerText = `${Math.round(rangeYd)} yd`;
+      document.getElementById('elr-sync-tof').innerText = `${tof.toFixed(3)}s`;
+      document.getElementById('elr-sync-sg0').innerText = sg.toFixed(2);
+      document.getElementById('elr-sync-sgt').innerText = sgTarget.toFixed(2);
+
+      // Render breakdown rows (correction signs)
+      document.getElementById('elr-cor-in').innerText = `${fmtSigned(-coriolisIn, 1)} in`;
+      document.getElementById('elr-cor-ang').innerText = `${fmtSigned(corCorrMil, 2)} MIL / ${fmtSigned(corCorrMoa, 2)} MOA`;
+
+      document.getElementById('elr-eot-in').innerText = `${fmtSigned(-eotvosIn, 1)} in`;
+      document.getElementById('elr-eot-ang').innerText = `${fmtSigned(eotCorrMil, 2)} MIL / ${fmtSigned(eotCorrMoa, 2)} MOA`;
+
+      document.getElementById('elr-aj-in').innerText = `${fmtSigned(-aeroJumpIn, 1)} in`;
+      document.getElementById('elr-aj-ang').innerText = `${fmtSigned(ajCorrMil, 2)} MIL / ${fmtSigned(ajCorrMoa, 2)} MOA`;
+
+      document.getElementById('elr-vtot-in').innerText = `${fmtSigned(-totalVertIn, 1)} in`;
+      document.getElementById('elr-vtot-ang').innerText = `${fmtSigned(vtCorrMil, 2)} MIL / ${fmtSigned(vtCorrMoa, 2)} MOA`;
+
+      // Render spin decay
+      document.getElementById('elr-spin-0').innerHTML = `${Math.round(omega0Rpm).toLocaleString()} <span>RPM</span>`;
+      document.getElementById('elr-spin-pct').innerText = `${(omegaRatio * 100).toFixed(1)}%`;
+      document.getElementById('elr-spin-end').innerHTML = `${Math.round(omegaEndRpm).toLocaleString()} <span>RPM</span>`;
+      document.getElementById('elr-sg-end').innerText = sgTarget.toFixed(2);
+    }
+
     // Push estimated velocity back to Solver tab
     document.getElementById('btn-push-vel').addEventListener('click', () => {
       const newWt = parseFloat(document.getElementById('coe_wt2').value);
@@ -814,6 +1047,7 @@
         document.getElementById('bullet_preset').value = 'custom';
       }
       calculate();
+      calculateELR();
       document.querySelector('.tab-btn[data-tab="solver-tab"]').click();
     });
 
@@ -826,6 +1060,7 @@
       if (Number.isFinite(dia) && dia > 0) document.getElementById('bullet_dia').value = dia;
       document.getElementById('bullet_preset').value = 'custom';
       calculate();
+      calculateELR();
       document.querySelector('.tab-btn[data-tab="solver-tab"]').click();
     });
 
@@ -836,14 +1071,17 @@
       debounceTimer = setTimeout(() => {
         calculate();
         calculateTools();
+        calculateELR();
       }, 250);
     }
 
     // Attach listeners
     document.querySelectorAll('input').forEach(input => input.addEventListener('input', debouncedCalculate));
+    document.getElementById('elr_twist_dir').addEventListener('change', calculateELR);
     window.addEventListener('DOMContentLoaded', () => {
       calculate();
       calculateTools();
+      calculateELR();
     });
 
     // Register Service Worker
