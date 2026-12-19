@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ballistics-v6';
+const CACHE_NAME = 'ballistics-v7';
 const ASSETS = [
   './',
   './index.html',
