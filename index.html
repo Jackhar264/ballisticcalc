@@ -200,8 +200,8 @@
   <!-- Navigation Tabs -->
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="solver-tab">Ballistics Solver</button>
-    <button class="tab-btn" data-tab="tools-tab">Load &amp; BC Tools</button>
     <button class="tab-btn" data-tab="elr-tab">ELR Calc</button>
+    <button class="tab-btn" data-tab="tools-tab">Load &amp; BC Tools</button>
   </div>
 
   <!-- ================= PAGE 1: BALLISTICS SOLVER ================= -->
@@ -351,7 +351,120 @@
     </div>
   </div>
 
-  <!-- ================= PAGE 2: LOAD & BC TOOLS ================= -->
+  <!-- ================= PAGE 2: ELR CALC ================= -->
+  <div id="elr-tab" class="tab-panel">
+
+    <!-- Summary HUD -->
+    <div class="hud">
+      <div class="hud-card">
+        <div class="hud-label">ELR Vertical Corr.</div>
+        <div class="hud-val" id="elr-hud-vert-mil">0.00</div>
+        <div class="hud-sub" id="elr-hud-vert-sub">0.00 MOA (0.0 in)</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Coriolis Horiz. Corr.</div>
+        <div class="hud-val" id="elr-hud-cor-mil">0.00</div>
+        <div class="hud-sub" id="elr-hud-cor-sub">0.00 MOA (0.0 in)</div>
+      </div>
+    </div>
+
+    <!-- Synced Telemetry Strip -->
+    <div class="telemetry">
+      <span>Rng: <b id="elr-sync-rng">0 yd</b></span>
+      <span>TOF: <b id="elr-sync-tof">0.00s</b></span>
+      <span>Muzzle Sg: <b id="elr-sync-sg0">0.00</b></span>
+      <span>Target Sg: <b id="elr-sync-sgt">0.00</b></span>
+    </div>
+
+    <!-- ELR-Specific Inputs -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">ELR Geometry &amp; Spin Inputs</span>
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Latitude (+N / -S deg)</label>
+          <input type="number" id="elr_lat" value="35.8" step="0.1">
+        </div>
+        <div class="input-group">
+          <label>Azimuth (deg from N)</label>
+          <input type="number" id="elr_az" value="90" step="5">
+        </div>
+        <div class="input-group">
+          <label>Muzzle Crosswind (mph, +L→R)</label>
+          <input type="number" id="elr_muzzle_wind" value="10" step="1">
+        </div>
+        <div class="input-group">
+          <label>Twist Direction</label>
+          <select id="elr_twist_dir">
+            <option value="1" selected>Right-Hand (RH)</option>
+            <option value="-1">Left-Hand (LH)</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Spin Decay Constant τₛ (seconds, ~15–25 typical)</label>
+        <input type="number" id="elr_spin_tau" value="20" step="1">
+      </div>
+    </div>
+
+    <!-- Detailed Perturbation Breakdown -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">Effect Breakdown (Turret Correction)</span>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Coriolis (Horizontal)</b>Deflects right in N. Hemisphere</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-cor-in">0.0 in</div>
+          <div class="sub" id="elr-cor-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Eötvös (Vertical)</b>East = high / West = low</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-eot-in">0.0 in</div>
+          <div class="sub" id="elr-eot-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Aerodynamic Jump</b>Muzzle crosswind pitch shift</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-aj-in">0.0 in</div>
+          <div class="sub" id="elr-aj-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+      <div class="elr-row">
+        <div class="elr-name"><b>Combined Vertical</b>Eötvös + Aero Jump</div>
+        <div class="elr-vals">
+          <div class="main" id="elr-vtot-in">0.0 in</div>
+          <div class="sub" id="elr-vtot-ang">0.00 MIL / 0.00 MOA</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spin Decay & Dynamic Sg Card -->
+    <div class="tool-card">
+      <div class="tool-header">
+        <span class="tool-title">Spin Decay &amp; Dynamic Stability</span>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Initial Muzzle Spin</span>
+        <div class="result-strip-val" id="elr-spin-0">0 <span>RPM</span></div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Spin at Target (<span id="elr-spin-pct">100%</span> retained)</span>
+        <div class="result-strip-val" id="elr-spin-end">0 <span>RPM</span></div>
+      </div>
+      <div class="result-strip">
+        <span class="result-strip-label">Dynamic S₉ at Target</span>
+        <div class="result-strip-val" id="elr-sg-end">0.00</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= PAGE 3: LOAD & BC TOOLS ================= -->
   <div id="tools-tab" class="tab-panel">
 
     <!-- 1. Kinetic Energy Calculator -->
@@ -492,119 +605,6 @@
         <div class="result-strip-val" id="disp-est-g7">0.315</div>
       </div>
       <button type="button" class="action-btn" id="btn-push-bc">Apply Est. G7 BC to Solver</button>
-    </div>
-
-  </div>
-
-  <!-- ================= PAGE 3: ELR CALC ================= -->
-  <div id="elr-tab" class="tab-panel">
-
-    <!-- Summary HUD -->
-    <div class="hud">
-      <div class="hud-card">
-        <div class="hud-label">ELR Vertical Corr.</div>
-        <div class="hud-val" id="elr-hud-vert-mil">0.00</div>
-        <div class="hud-sub" id="elr-hud-vert-sub">0.00 MOA (0.0 in)</div>
-      </div>
-      <div class="hud-card">
-        <div class="hud-label">Coriolis Horiz. Corr.</div>
-        <div class="hud-val" id="elr-hud-cor-mil">0.00</div>
-        <div class="hud-sub" id="elr-hud-cor-sub">0.00 MOA (0.0 in)</div>
-      </div>
-    </div>
-
-    <!-- Synced Telemetry Strip -->
-    <div class="telemetry">
-      <span>Rng: <b id="elr-sync-rng">0 yd</b></span>
-      <span>TOF: <b id="elr-sync-tof">0.00s</b></span>
-      <span>Muzzle Sg: <b id="elr-sync-sg0">0.00</b></span>
-      <span>Target Sg: <b id="elr-sync-sgt">0.00</b></span>
-    </div>
-
-    <!-- ELR-Specific Inputs -->
-    <div class="tool-card">
-      <div class="tool-header">
-        <span class="tool-title">ELR Geometry &amp; Spin Inputs</span>
-      </div>
-      <div class="grid-2">
-        <div class="input-group">
-          <label>Latitude (+N / -S deg)</label>
-          <input type="number" id="elr_lat" value="35.8" step="0.1">
-        </div>
-        <div class="input-group">
-          <label>Azimuth (deg from N)</label>
-          <input type="number" id="elr_az" value="90" step="5">
-        </div>
-        <div class="input-group">
-          <label>Muzzle Crosswind (mph, +L→R)</label>
-          <input type="number" id="elr_muzzle_wind" value="10" step="1">
-        </div>
-        <div class="input-group">
-          <label>Twist Direction</label>
-          <select id="elr_twist_dir">
-            <option value="1" selected>Right-Hand (RH)</option>
-            <option value="-1">Left-Hand (LH)</option>
-          </select>
-        </div>
-      </div>
-      <div class="input-group">
-        <label>Spin Decay Constant τₛ (seconds, ~15–25 typical)</label>
-        <input type="number" id="elr_spin_tau" value="20" step="1">
-      </div>
-    </div>
-
-    <!-- Detailed Perturbation Breakdown -->
-    <div class="tool-card">
-      <div class="tool-header">
-        <span class="tool-title">Effect Breakdown (Turret Correction)</span>
-      </div>
-      <div class="elr-row">
-        <div class="elr-name"><b>Coriolis (Horizontal)</b>Deflects right in N. Hemisphere</div>
-        <div class="elr-vals">
-          <div class="main" id="elr-cor-in">0.0 in</div>
-          <div class="sub" id="elr-cor-ang">0.00 MIL / 0.00 MOA</div>
-        </div>
-      </div>
-      <div class="elr-row">
-        <div class="elr-name"><b>Eötvös (Vertical)</b>East = high / West = low</div>
-        <div class="elr-vals">
-          <div class="main" id="elr-eot-in">0.0 in</div>
-          <div class="sub" id="elr-eot-ang">0.00 MIL / 0.00 MOA</div>
-        </div>
-      </div>
-      <div class="elr-row">
-        <div class="elr-name"><b>Aerodynamic Jump</b>Muzzle crosswind pitch shift</div>
-        <div class="elr-vals">
-          <div class="main" id="elr-aj-in">0.0 in</div>
-          <div class="sub" id="elr-aj-ang">0.00 MIL / 0.00 MOA</div>
-        </div>
-      </div>
-      <div class="elr-row">
-        <div class="elr-name"><b>Combined Vertical</b>Eötvös + Aero Jump</div>
-        <div class="elr-vals">
-          <div class="main" id="elr-vtot-in">0.0 in</div>
-          <div class="sub" id="elr-vtot-ang">0.00 MIL / 0.00 MOA</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Spin Decay & Dynamic Sg Card -->
-    <div class="tool-card">
-      <div class="tool-header">
-        <span class="tool-title">Spin Decay &amp; Dynamic Stability</span>
-      </div>
-      <div class="result-strip">
-        <span class="result-strip-label">Initial Muzzle Spin</span>
-        <div class="result-strip-val" id="elr-spin-0">0 <span>RPM</span></div>
-      </div>
-      <div class="result-strip">
-        <span class="result-strip-label">Spin at Target (<span id="elr-spin-pct">100%</span> retained)</span>
-        <div class="result-strip-val" id="elr-spin-end">0 <span>RPM</span></div>
-      </div>
-      <div class="result-strip">
-        <span class="result-strip-label">Dynamic S₉ at Target</span>
-        <div class="result-strip-val" id="elr-sg-end">0.00</div>
-      </div>
     </div>
 
   </div>
@@ -908,55 +908,7 @@
       document.getElementById('disp-sg').innerText = sg.toFixed(2);
     }
 
-    // --- PAGE 2: LOAD & BC TOOLS CALCULATIONS ---
-    let lastEstVel = 2984;
-    let lastEstBc = 0.315;
-
-    function calculateTools() {
-      const keWt = parseFloat(document.getElementById('ke_wt').value);
-      const keVel = parseFloat(document.getElementById('ke_vel').value);
-      if (Number.isFinite(keWt) && Number.isFinite(keVel) && keWt >= 0 && keVel >= 0) {
-        const ke = (keWt * (keVel ** 2)) / 450436.7;
-        document.getElementById('disp-ke').innerHTML = `${Math.round(ke).toLocaleString()} <span>ft-lbs</span>`;
-      }
-
-      const sdWt = parseFloat(document.getElementById('sd_wt').value);
-      const sdDia = parseFloat(document.getElementById('sd_dia').value);
-      if (Number.isFinite(sdWt) && Number.isFinite(sdDia) && sdWt > 0 && sdDia > 0) {
-        const sd = sdWt / (7000 * (sdDia ** 2));
-        document.getElementById('disp-sd').innerHTML = `${sd.toFixed(3)} <span>lb/in²</span>`;
-      }
-
-      const coeWt1 = parseFloat(document.getElementById('coe_wt1').value);
-      const coeVel1 = parseFloat(document.getElementById('coe_vel1').value);
-      const coeWt2 = parseFloat(document.getElementById('coe_wt2').value);
-      if (
-        Number.isFinite(coeWt1) && Number.isFinite(coeVel1) && Number.isFinite(coeWt2) &&
-        coeWt1 > 0 && coeVel1 >= 0 && coeWt2 > 0
-      ) {
-        const refKe = (coeWt1 * (coeVel1 ** 2)) / 450436.7;
-        const estVel2 = coeVel1 * Math.sqrt(coeWt1 / coeWt2);
-        lastEstVel = Math.round(estVel2);
-        document.getElementById('disp-coe-ke').innerText = Math.round(refKe).toLocaleString();
-        document.getElementById('disp-coe-vel2').innerHTML = `${lastEstVel.toLocaleString()} <span>fps</span>`;
-      }
-
-      const g7Wt = parseFloat(document.getElementById('g7_wt').value);
-      const g7Dia = parseFloat(document.getElementById('g7_dia').value);
-      const g7Ff = parseFloat(document.getElementById('g7_ff').value);
-      if (
-        Number.isFinite(g7Wt) && Number.isFinite(g7Dia) && Number.isFinite(g7Ff) &&
-        g7Wt > 0 && g7Dia > 0 && g7Ff > 0
-      ) {
-        const g7Sd = g7Wt / (7000 * (g7Dia ** 2));
-        const estG7 = g7Sd / g7Ff;
-        lastEstBc = parseFloat(estG7.toFixed(3));
-        document.getElementById('g7_sd_display').value = g7Sd.toFixed(3);
-        document.getElementById('disp-est-g7').innerText = estG7.toFixed(3);
-      }
-    }
-
-    // --- PAGE 3: ELR CALC (Coriolis, Eötvös, Aerodynamic Jump, Spin Decay) ---
+    // --- PAGE 2: ELR CALC (Coriolis, Eötvös, Aerodynamic Jump, Spin Decay) ---
     function calculateELR() {
       const { rangeYd, tof, mvFps, endVelFps, twistIn, sg, lenIn, diaIn } = lastSolverState;
       const latDeg = parseFloat(document.getElementById('elr_lat').value);
@@ -1036,6 +988,54 @@
       document.getElementById('elr-spin-pct').innerText = `${(omegaRatio * 100).toFixed(1)}%`;
       document.getElementById('elr-spin-end').innerHTML = `${Math.round(omegaEndRpm).toLocaleString()} <span>RPM</span>`;
       document.getElementById('elr-sg-end').innerText = sgTarget.toFixed(2);
+    }
+
+    // --- PAGE 3: LOAD & BC TOOLS CALCULATIONS ---
+    let lastEstVel = 2984;
+    let lastEstBc = 0.315;
+
+    function calculateTools() {
+      const keWt = parseFloat(document.getElementById('ke_wt').value);
+      const keVel = parseFloat(document.getElementById('ke_vel').value);
+      if (Number.isFinite(keWt) && Number.isFinite(keVel) && keWt >= 0 && keVel >= 0) {
+        const ke = (keWt * (keVel ** 2)) / 450436.7;
+        document.getElementById('disp-ke').innerHTML = `${Math.round(ke).toLocaleString()} <span>ft-lbs</span>`;
+      }
+
+      const sdWt = parseFloat(document.getElementById('sd_wt').value);
+      const sdDia = parseFloat(document.getElementById('sd_dia').value);
+      if (Number.isFinite(sdWt) && Number.isFinite(sdDia) && sdWt > 0 && sdDia > 0) {
+        const sd = sdWt / (7000 * (sdDia ** 2));
+        document.getElementById('disp-sd').innerHTML = `${sd.toFixed(3)} <span>lb/in²</span>`;
+      }
+
+      const coeWt1 = parseFloat(document.getElementById('coe_wt1').value);
+      const coeVel1 = parseFloat(document.getElementById('coe_vel1').value);
+      const coeWt2 = parseFloat(document.getElementById('coe_wt2').value);
+      if (
+        Number.isFinite(coeWt1) && Number.isFinite(coeVel1) && Number.isFinite(coeWt2) &&
+        coeWt1 > 0 && coeVel1 >= 0 && coeWt2 > 0
+      ) {
+        const refKe = (coeWt1 * (coeVel1 ** 2)) / 450436.7;
+        const estVel2 = coeVel1 * Math.sqrt(coeWt1 / coeWt2);
+        lastEstVel = Math.round(estVel2);
+        document.getElementById('disp-coe-ke').innerText = Math.round(refKe).toLocaleString();
+        document.getElementById('disp-coe-vel2').innerHTML = `${lastEstVel.toLocaleString()} <span>fps</span>`;
+      }
+
+      const g7Wt = parseFloat(document.getElementById('g7_wt').value);
+      const g7Dia = parseFloat(document.getElementById('g7_dia').value);
+      const g7Ff = parseFloat(document.getElementById('g7_ff').value);
+      if (
+        Number.isFinite(g7Wt) && Number.isFinite(g7Dia) && Number.isFinite(g7Ff) &&
+        g7Wt > 0 && g7Dia > 0 && g7Ff > 0
+      ) {
+        const g7Sd = g7Wt / (7000 * (g7Dia ** 2));
+        const estG7 = g7Sd / g7Ff;
+        lastEstBc = parseFloat(estG7.toFixed(3));
+        document.getElementById('g7_sd_display').value = g7Sd.toFixed(3);
+        document.getElementById('disp-est-g7').innerText = estG7.toFixed(3);
+      }
     }
 
     // Push estimated velocity back to Solver tab
